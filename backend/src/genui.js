@@ -1,23 +1,26 @@
-import { createMeter } from "@devartslab/ai-costs";
+import { createMeter } from "../vendor/ai-costs/index.js";
 import { DevinBridge, devinAvailable } from "./devin-bridge.js";
 
-// LLM provider chain (foundation D15 companion tier; mirrors session-voice):
-// 1. OpenRouter free catalog: LLM_BASE_URL (default
-//    https://openrouter.ai/api/v1) + LLM_API_KEY or OPENROUTER_API_KEY.
-//    LLM_MODEL(S) override; otherwise free models auto-discovered from /models.
-// 2. Ollama local: OLLAMA_BASE_URL (default http://localhost:11434), native
-//    /api/chat with think:false; OLLAMA_MODEL or first model from /api/tags.
-// 3. Devin free session via `devin acp` when the CLI is installed;
-//    GENUI_DEVIN=0 disables.
-// Paid Anthropic/OpenAI APIs are not used.
-const OPENROUTER_BASE = (
-  process.env.LLM_BASE_URL ?? "https://openrouter.ai/api/v1"
-).replace(/\/$/, "");
-const OPENROUTER_KEY = process.env.LLM_API_KEY ?? process.env.OPENROUTER_API_KEY ?? "";
-const OLLAMA_BASE = (process.env.OLLAMA_BASE_URL ?? "http://localhost:11434").replace(
-  /\/$/,
-  "",
+// Provider order: Devin ACP, Ollama, then the optional other AI providers endpoint.
+// Devin uses `devin acp --agent-type summarizer`; GENUI_DEVIN=0 disables it.
+const nonEmpty = (value) => (typeof value === "string" && value.trim() ? value : null);
+const hasExplicitOpenRouter = Boolean(
+  nonEmpty(process.env.OPENROUTER_API_KEY) || nonEmpty(process.env.OPENROUTER_BASE_URL),
 );
+const OPENROUTER_BASE = (
+  hasExplicitOpenRouter
+    ? (nonEmpty(process.env.OPENROUTER_BASE_URL) ?? "https://openrouter.ai/api/v1")
+    : (nonEmpty(process.env.LLM_BASE_URL) ?? "https://openrouter.ai/api/v1")
+).replace(/\/$/, "");
+const OPENROUTER_KEY =
+  (hasExplicitOpenRouter
+    ? (nonEmpty(process.env.OPENROUTER_API_KEY) ?? nonEmpty(process.env.LLM_API_KEY))
+    : (nonEmpty(process.env.LLM_API_KEY) ??
+      nonEmpty(process.env.OPENROUTER_API_KEY))) ?? "";
+const LLM_PROVIDER = hasExplicitOpenRouter ? "openrouter" : "openai-compatible";
+const OLLAMA_BASE = (
+  nonEmpty(process.env.OLLAMA_BASE_URL) ?? "http://localhost:11434"
+).replace(/\/$/, "");
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL ?? "";
 const GENUI_DEVIN = process.env.GENUI_DEVIN !== "0";
 const DEVIN_TIMEOUT_MS = Number(process.env.GENUI_DEVIN_TIMEOUT_MS ?? 180000);
@@ -66,7 +69,7 @@ async function openrouterFreeModels() {
 }
 
 async function openrouterModel() {
-  const env = process.env.LLM_MODELS ?? process.env.LLM_MODEL;
+  const env = nonEmpty(process.env.LLM_MODELS) ?? nonEmpty(process.env.LLM_MODEL);
   if (env)
     return (
       env
@@ -110,8 +113,18 @@ function parseJsonSpec(raw) {
 
 let devinBridge;
 function getDevinBridge() {
-  if (!devinBridge) devinBridge = new DevinBridge(process.cwd());
+  if (!devinBridge || !devinBridge.alive) devinBridge = new DevinBridge(process.cwd());
   return devinBridge;
+}
+
+function acpUsage(usage) {
+  if (!usage) return null;
+  return {
+    inputTokens: usage.inputTokens ?? usage.input_tokens ?? 0,
+    outputTokens: usage.outputTokens ?? usage.output_tokens ?? 0,
+    cacheWriteTokens: usage.cachedWriteTokens ?? usage.cached_write_tokens ?? 0,
+    cacheReadTokens: usage.cachedReadTokens ?? usage.cached_read_tokens ?? 0,
+  };
 }
 
 // generateUISpec — calls an LLM to produce a JSON layout spec for the Angular GenUI renderer.
@@ -157,26 +170,23 @@ Step IDs to include based on LOB: always include "lob-select", "coverage-selecti
 
   const providers = [
     {
-      name: "openrouter",
-      enabled: Boolean(OPENROUTER_KEY),
+      name: "devin",
+      enabled: GENUI_DEVIN && devinAvailable(),
       run: async () => {
-        const model = await openrouterModel();
-        if (!model) throw new Error("no free OpenRouter model found");
-        const params = { model, max_tokens: 1024, messages };
+        const bridge = getDevinBridge();
+        await bridge.ensureSession();
+        const text = `${instructions}\n\n${profile}`;
         const { result } = await meter.call({
           feature: "genui-spec",
           customer,
-          provider: "openrouter",
-          model,
-          requestBody: params,
-          execute: () =>
-            postJson(`${OPENROUTER_BASE}/chat/completions`, params, {
-              Authorization: `Bearer ${OPENROUTER_KEY}`,
-            }),
+          provider: "devin",
+          model: bridge.model ?? "devin",
+          requestBody: { prompt: text },
+          execute: () => bridge.prompt(text, DEVIN_TIMEOUT_MS),
+          usageFn: (r) => acpUsage(r.usage),
         });
-        const raw = result.choices?.[0]?.message?.content;
-        if (!raw) throw new Error("LLM returned empty content");
-        return raw;
+        if (!result.reply) throw new Error("LLM returned empty content");
+        return result.reply;
       },
     },
     {
@@ -212,21 +222,26 @@ Step IDs to include based on LOB: always include "lob-select", "coverage-selecti
       },
     },
     {
-      name: "devin",
-      enabled: GENUI_DEVIN && devinAvailable(),
+      name: LLM_PROVIDER,
+      enabled: Boolean(OPENROUTER_KEY),
       run: async () => {
-        const bridge = getDevinBridge();
-        const text = `${instructions}\n\n${profile}`;
+        const model = await openrouterModel();
+        if (!model) throw new Error("no OpenRouter model found");
+        const params = { model, max_tokens: 1024, messages };
         const { result } = await meter.call({
           feature: "genui-spec",
           customer,
-          provider: "devin",
-          model: bridge.model ?? "devin",
-          requestBody: { prompt: text },
-          execute: () => bridge.prompt(text, DEVIN_TIMEOUT_MS),
+          provider: LLM_PROVIDER,
+          model,
+          requestBody: params,
+          execute: () =>
+            postJson(`${OPENROUTER_BASE}/chat/completions`, params, {
+              Authorization: `Bearer ${OPENROUTER_KEY}`,
+            }),
         });
-        if (!result.reply) throw new Error("LLM returned empty content");
-        return result.reply;
+        const raw = result.choices?.[0]?.message?.content;
+        if (!raw) throw new Error("LLM returned empty content");
+        return raw;
       },
     },
   ];

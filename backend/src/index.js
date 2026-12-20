@@ -6,12 +6,12 @@ import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import path from "path";
 import { ApolloServer } from "@apollo/server";
-import { expressMiddleware } from "@apollo/server/express4";
+import { expressMiddleware } from "@as-integrations/express4";
 import { ApolloServerPluginDrainHttpServer } from "@apollo/server/plugin/drainHttpServer";
-// Apollo Server v5 — same import paths, fully compatible with express4 middleware
+// Apollo Server v6 uses the separate Express integration package.
 import { makeExecutableSchema } from "@graphql-tools/schema";
 import { WebSocketServer } from "ws";
-import { useServer } from "graphql-ws/lib/use/ws";
+import { useServer } from "graphql-ws/use/ws";
 import { resolvers } from "./resolvers.js";
 import { generateUISpec } from "./genui.js";
 import { handleVapiToolCall, sseClients, vapiToolDefinitions } from "./vapi-tools.js";
@@ -111,7 +111,7 @@ Keep responses short and conversational. Do not read out long lists — referenc
   });
 });
 
-// --- REST endpoint: Generate UI spec via the free LLM chain ---
+// --- REST endpoint: Generate UI spec ---
 // POST /api/generate-ui  body: { lineOfBusiness, priorClaims, commuteDistance, vehicleAge }
 app.post("/api/generate-ui", async (req, res) => {
   try {

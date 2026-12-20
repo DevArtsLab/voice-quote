@@ -14,6 +14,6 @@ frontend/.angular/
 *.log
 npm-debug.log*
 
-# Local AI cost ledger (LAB-ADR-0003)
+# Local AI cost ledger
 *.sqlite
 *.sqlite-*

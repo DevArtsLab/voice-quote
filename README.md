@@ -1,6 +1,6 @@
 # QuoteAI — Voice-Powered Insurance Quote Builder
 
-> An AI-native insurance quoting experience built with Angular 21, GraphQL, Vapi voice AI, and Claude GenUI — featuring a liquid-glass UI that adapts in real time based on who's asking.
+> An AI-native insurance quoting experience built with Angular 21, GraphQL, Vapi voice AI, and GenUI — featuring a liquid-glass UI that adapts in real time based on who's asking.
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-voice--quote.netlify.app-blue?style=for-the-badge&logo=netlify)](https://voice-quote.netlify.app)
 [![Backend](https://img.shields.io/badge/Backend-fly.io-purple?style=for-the-badge&logo=fly.io)](https://quote-builder-backend.fly.dev/graphql)
@@ -18,7 +18,7 @@
 
 ### Step 2 — AI-powered coverage selection
 
-Claude generates a personalised UI spec in real time: recommended coverages are badged, the theme shifts to match the product, and an AI Insight banner surfaces contextual advice.
+The GenUI provider chain generates a personalised UI spec in real time: recommended coverages are badged, the theme shifts to match the product, and an AI Insight banner surfaces contextual advice.
 
 ![Coverage Selection](docs/screenshots/02-coverage-selection.png)
 
@@ -61,7 +61,7 @@ Clicking Submit fires `submitQuote`. A WebSocket subscription delivers the live 
 ## Features
 
 - **🎙️ Voice-first UX** — Vapi voice AI guides users through the entire quote flow hands-free, filling form fields and navigating steps via tool calls
-- **🤖 GenUI (Generative UI)** — Claude Anthropic generates a personalised UI spec per user: custom themes, AI-recommended coverages, contextual copy
+- **🤖 GenUI (Generative UI)** — The GenUI provider chain generates a personalised UI spec per user: custom themes, AI-recommended coverages, contextual copy
 - **💎 Liquid Glass design system** — CSS variable–driven glass-morphism with per-LOB colour palettes, animations, and micro-interactions
 - **⚡ Real-time subscriptions** — GraphQL WebSocket subscriptions deliver live quote status updates
 - **📡 Server-Sent Events** — Vapi tool calls are broadcast from the backend to the Angular frontend via SSE
@@ -75,9 +75,9 @@ Clicking Submit fires `submitQuote`. A WebSocket subscription delivers the live 
 | ------------------ | ------------------------------------------------------------- |
 | **Frontend**       | Angular 21 · Standalone components · Signals · TailwindCSS v4 |
 | **GraphQL client** | Apollo Angular v14 · HTTP + WebSocket split link              |
-| **Backend**        | Node.js · Express 4 · Apollo Server v4                        |
+| **Backend**        | Node.js · Express 4 · Apollo Server v6                        |
 | **GraphQL server** | Schema-first SDL · graphql-ws subscriptions · PubSub          |
-| **AI — GenUI**     | Anthropic Claude (claude-opus-4-5) via REST                   |
+| **AI — GenUI**     | Devin ACP, Ollama, optional OpenAI-compatible endpoint        |
 | **AI — Voice**     | Vapi Web SDK · SSE tool-call bridge                           |
 | **Deployment**     | Netlify (frontend) · Fly.io (backend)                         |
 
@@ -102,8 +102,8 @@ Clicking Submit fires `submitQuote`. A WebSocket subscription delivers the live 
 ┌─────────────────────────────────────────┐
 │         Express Backend (Fly.io)        │
 │                                         │
-│  /graphql   ── Apollo Server v4         │
-│  /api/generate-ui ── Claude (GenUI)     │
+│  /graphql   ── Apollo Server v6         │
+│  /api/generate-ui ── GenUI chain        │
 │  /api/vapi-webhook ── Tool call handler │
 │  /api/events  ── SSE broadcast          │
 │  /api/config  ── Public key delivery    │
@@ -111,8 +111,8 @@ Clicking Submit fires `submitQuote`. A WebSocket subscription delivers the live 
         │
         ▼
 ┌──────────────────┐   ┌───────────────┐
-│  Anthropic API   │   │   Vapi API    │
-│  (GenUI specs)   │   │  (Voice AI)   │
+│  GenUI providers │   │   Vapi API    │
+│  (UI specs)      │   │  (Voice AI)   │
 └──────────────────┘   └───────────────┘
 ```
 
@@ -122,7 +122,7 @@ Clicking Submit fires `submitQuote`. A WebSocket subscription delivers the live 
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 22.18+
 - Angular CLI 21: `npm i -g @angular/cli`
 - Fly CLI (optional, for backend deploy): `brew install flyctl`
 
@@ -137,8 +137,7 @@ cd voice-quote
 
 ```bash
 cd backend
-cp .env.example .env   # add your keys
-npm install
+pnpm install
 node src/index.js
 # GraphQL: http://localhost:4000/graphql
 ```
@@ -146,25 +145,24 @@ node src/index.js
 **Required env vars** (in `backend/.env`):
 
 ```env
-OPENROUTER_API_KEY=your-openrouter-key
 VAPI_API_KEY=your-vapi-public-key
 VAPI_ASSISTANT_ID=your-assistant-id
 FRONTEND_URL=http://localhost:4200
 PORT=4000
 ```
 
-**GenUI LLM providers** (tried in order; paid Anthropic/OpenAI APIs are not used for demo purposes):
+**GenUI LLM providers** (tried in order):
 
-- OpenRouter free catalog: `OPENROUTER_API_KEY` (or `LLM_API_KEY`); `LLM_MODEL`/`LLM_MODELS` to pin, else free models are auto-discovered.
+- Tool-less Devin ACP via `devin acp --agent-type summarizer` when the CLI is installed and authenticated; no separate LLM key is required. `GENUI_DEVIN=0` disables it.
 - Ollama local fallback: `OLLAMA_BASE_URL` (default `http://localhost:11434`), `OLLAMA_MODEL` optional.
-- Devin free session via `devin acp` when the CLI is installed; `GENUI_DEVIN=0` disables.
+- Optional OpenAI-compatible endpoint: `OPENROUTER_API_KEY` or legacy `LLM_API_KEY`; `OPENROUTER_BASE_URL`, `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_MODELS` configure the endpoint and model.
 
 ### 3. Frontend
 
 ```bash
 cd frontend
-npm install
-npm start
+pnpm install
+pnpm start
 # App: http://localhost:4200
 ```
 
@@ -183,7 +181,6 @@ cd backend
 fly auth login
 fly launch --name quote-builder-backend --no-deploy
 fly secrets set \
-  OPENROUTER_API_KEY="your-openrouter-key" \
   VAPI_API_KEY="your-key" \
   VAPI_ASSISTANT_ID="your-assistant-id" \
   FRONTEND_URL="https://voice-quote.netlify.app"
@@ -268,7 +265,8 @@ quote-builder/
 │   │   ├── index.js          # Express + Apollo Server
 │   │   ├── schema.graphql    # SDL schema
 │   │   ├── resolvers.js      # Query / Mutation / Subscription
-│   │   ├── genui.js          # Claude GenUI spec generator
+│   │   ├── genui.js          # GenUI provider chain
+│   │   ├── devin-bridge.js   # Tool-less Devin ACP provider
 │   │   ├── vapi-tools.js     # Vapi tool definitions + SSE broadcast
 │   │   └── data.js           # In-memory seed data
 │   └── fly.toml
