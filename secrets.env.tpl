@@ -8,3 +8,6 @@ PORT=keychain://devartslab-voice-quote/PORT
 VAPI_API_KEY=keychain://devartslab-voice-quote/VAPI_API_KEY
 VAPI_ASSISTANT_ID=keychain://devartslab-voice-quote/VAPI_ASSISTANT_ID
 VAPI_PRIVATE_KEY=keychain://devartslab-voice-quote/VAPI_PRIVATE_KEY
+# AI cost telemetry (LAB-ADR-0003)
+GENUI_DAILY_BUDGET_USD=5
+GENUI_MODEL=claude-opus-4-5
