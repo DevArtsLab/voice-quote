@@ -59,7 +59,7 @@ app.use("/graphql", expressMiddleware(apolloServer));
 
 // --- Public config endpoint: exposes only what the frontend needs ---
 // The VAPI_API_KEY here is the public/web key (safe to expose to browsers).
-// The ANTHROPIC_API_KEY never leaves the backend.
+// LLM keys never leave the backend.
 app.get("/api/config", (_req, res) => {
   res.json({
     vapiPublicKey: process.env.VAPI_API_KEY ?? "",
@@ -80,8 +80,8 @@ app.get("/api/vapi-assistant-config", (req, res) => {
   res.json({
     name: "QuoteAI Assistant",
     model: {
-      provider: "anthropic",
-      model: "claude-opus-4-5",
+      provider: "openrouter",
+      model: "openrouter/free",
       systemPrompt: `You are a friendly insurance quote assistant for QuoteAI. Your job is to help users build an insurance quote step by step through a voice conversation.
 
 You have access to the following tools to control the UI:
@@ -111,7 +111,7 @@ Keep responses short and conversational. Do not read out long lists — referenc
   });
 });
 
-// --- REST endpoint: Generate UI spec via Claude ---
+// --- REST endpoint: Generate UI spec via the free LLM chain ---
 // POST /api/generate-ui  body: { lineOfBusiness, priorClaims, commuteDistance, vehicleAge }
 app.post("/api/generate-ui", async (req, res) => {
   try {
