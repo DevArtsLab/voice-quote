@@ -1,4 +1,4 @@
-# voice-quote — resolve with: ~/projects/devartslab/vault/bin/envrun secrets.env.tpl -- <cmd>
+# voice-quote - resolve with the workspace vault env runner.
 FRONTEND_URL=keychain://devartslab-voice-quote/FRONTEND_URL
 PORT=keychain://devartslab-voice-quote/PORT
 VAPI_API_KEY=keychain://devartslab-voice-quote/VAPI_API_KEY

@@ -137,6 +137,7 @@ cd voice-quote
 
 ```bash
 cd backend
+cp .env.example .env
 pnpm install
 node src/index.js
 # GraphQL: http://localhost:4000/graphql

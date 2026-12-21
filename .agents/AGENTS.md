@@ -11,4 +11,5 @@
 
 ## Project boundaries
 
-- Backend environment files may contain local secrets; never print or copy values.
+- Resolve local secrets through the workspace vault env runner; do not create local `.env` files in this workspace.
+- Never print or copy secret values.
