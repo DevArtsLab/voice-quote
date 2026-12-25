@@ -13,3 +13,4 @@ frontend/.angular/
 # Logs
 *.log
 npm-debug.log*
+*.sqlite
