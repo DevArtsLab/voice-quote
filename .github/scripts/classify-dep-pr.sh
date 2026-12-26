@@ -18,12 +18,7 @@ else
   bot_manifest_re='\.github/workflows/[^/]*\.ya?ml$'
   if [ "$author_type" != "User" ] && [ -n "$FILES" ] \
       && [[ "$HEAD_BRANCH" != fleet-sync/* ]] \
-      && printf '%s\n' "$FILES" | grep -qE "$dep_manifest_re"; then
-    dep_pr=1
-  fi
-  if [ "$dep_pr" = 0 ] && [ -n "$FILES" ] \
-      && [[ "$HEAD_BRANCH" == renovate/* || "$HEAD_BRANCH" == dependabot/* ]] \
-      && printf '%s\n' "$FILES" | grep -qE "$bot_manifest_re"; then
+      && printf '%s\n' "$FILES" | grep -qE "$dep_manifest_re|$bot_manifest_re"; then
     dep_pr=1
   fi
 fi
