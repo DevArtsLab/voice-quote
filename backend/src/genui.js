@@ -7,6 +7,7 @@ import Anthropic from "@anthropic-ai/sdk";
 const LLM_BASE_URL = process.env.LLM_BASE_URL;
 const LLM_MODEL = process.env.LLM_MODEL;
 const LLM_API_KEY = process.env.LLM_API_KEY ?? "";
+const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL;
 
 let anthropic;
 function getAnthropic() {
@@ -86,8 +87,9 @@ Step IDs to include based on LOB: always include "lob-select", "coverage-selecti
     if (LLM_BASE_URL && LLM_MODEL) {
       raw = await callOpenAICompatible(prompt);
     } else {
+      if (!ANTHROPIC_MODEL) throw new Error("ANTHROPIC_MODEL not set");
       const message = await getAnthropic().messages.create({
-        model: "claude-opus-4-5",
+        model: ANTHROPIC_MODEL,
         max_tokens: 1024,
         messages: [{ role: "user", content: prompt }],
       });
