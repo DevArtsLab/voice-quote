@@ -71,7 +71,7 @@ Clicking Submit fires `submitQuote`. A WebSocket subscription delivers the live 
 | **GraphQL client** | Apollo Angular v14 · HTTP + WebSocket split link |
 | **Backend** | Node.js · Express 4 · Apollo Server v4 |
 | **GraphQL server** | Schema-first SDL · graphql-ws subscriptions · PubSub |
-| **AI — GenUI** | Anthropic Claude (claude-opus-4-5) via REST |
+| **AI — GenUI** | Anthropic via REST; model selected by `ANTHROPIC_MODEL` |
 | **AI — Voice** | Vapi Web SDK · SSE tool-call bridge |
 | **Deployment** | Netlify (frontend) · Fly.io (backend) |
 
@@ -137,6 +137,7 @@ node src/index.js
 **Required env vars** (in `backend/.env`):
 ```env
 ANTHROPIC_API_KEY=sk-ant-...
+ANTHROPIC_MODEL=<anthropic-model>
 VAPI_API_KEY=your-vapi-public-key
 VAPI_ASSISTANT_ID=your-assistant-id
 FRONTEND_URL=http://localhost:4200
@@ -165,6 +166,7 @@ fly auth login
 fly launch --name quote-builder-backend --no-deploy
 fly secrets set \
   ANTHROPIC_API_KEY="sk-ant-..." \
+  ANTHROPIC_MODEL="<anthropic-model>" \
   VAPI_API_KEY="your-key" \
   VAPI_ASSISTANT_ID="your-assistant-id" \
   FRONTEND_URL="https://voice-quote.netlify.app"
