@@ -1,4 +1,4 @@
-# voice-quote — resolve with: ~/projects/devartslab/vault/bin/envrun secrets.env.tpl -- <cmd>
+# voice-quote - resolve with: vault envrun secrets.env.tpl -- <cmd>
 ANTHROPIC_API_KEY=keychain://devartslab-voice-quote/ANTHROPIC_API_KEY
 FRONTEND_URL=keychain://devartslab-voice-quote/FRONTEND_URL
 LLM_API_KEY=keychain://devartslab-voice-quote/LLM_API_KEY
