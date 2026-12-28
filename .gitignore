@@ -13,3 +13,9 @@ frontend/.angular/
 # Logs
 *.log
 npm-debug.log*
+
+# Runtime databases
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
