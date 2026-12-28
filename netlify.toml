@@ -1,10 +1,11 @@
 [build]
   base = "frontend"
-  command = "npm install && npm run build"
+  command = "pnpm install --frozen-lockfile && pnpm run build"
   publish = "dist/frontend/browser"
 
 [build.environment]
   NODE_VERSION = "20"
+  PNPM_VERSION = "12.18.0"
   API_BASE_URL = "https://quote-builder-backend.fly.dev"
 
 # SPA routing — redirect all paths to index.html

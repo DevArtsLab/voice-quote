@@ -6,8 +6,7 @@
     "start": "ng serve",
     "build": "ng build",
     "postbuild": "node scripts/patch-index.js",
-    "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "watch": "ng build --watch --configuration development"
   },
   "private": true,
   "packageManager": "pnpm@12.18.0",
