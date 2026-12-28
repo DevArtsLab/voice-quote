@@ -76,12 +76,17 @@ app.get("/api/vapi-tools", (_req, res) => {
 // --- Vapi assistant config helper ---
 // Returns a ready-to-use assistant config blob for the Vapi dashboard
 app.get("/api/vapi-assistant-config", (req, res) => {
+  const anthropicModel = process.env.ANTHROPIC_MODEL;
+  if (!anthropicModel) {
+    res.status(500).json({ error: "ANTHROPIC_MODEL not set" });
+    return;
+  }
   const webhookUrl = req.query.webhookUrl || "https://YOUR-NGROK-URL/api/vapi-webhook";
   res.json({
     name: "QuoteAI Assistant",
     model: {
       provider: "anthropic",
-      model: "claude-opus-4-5",
+      model: anthropicModel,
       systemPrompt: `You are a friendly insurance quote assistant for QuoteAI. Your job is to help users build an insurance quote step by step through a voice conversation.
 
 You have access to the following tools to control the UI:
