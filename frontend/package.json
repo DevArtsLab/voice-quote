@@ -9,7 +9,6 @@
     "watch": "ng build --watch --configuration development"
   },
   "private": true,
-  "packageManager": "pnpm@12.18.0",
   "dependencies": {
     "@angular/common": "^21.2.0",
     "@angular/compiler": "^21.2.0",
