@@ -21,8 +21,9 @@ RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y build-essential node-gyp pkg-config python-is-python3
 
 # Install node modules
-COPY package-lock.json package.json ./
-RUN npm ci
+RUN corepack enable
+COPY pnpm-lock.yaml package.json ./
+RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # Copy application code
 COPY . .
@@ -32,8 +33,9 @@ COPY . .
 FROM base
 
 # Copy built application
-COPY --from=build /app /app
+COPY --from=build --chown=node:node /app /app
+USER node
 
 # Start the server by default, this can be overwritten at runtime
 EXPOSE 3000
-CMD [ "npm", "run", "start" ]
+CMD [ "node", "src/index.js" ]
