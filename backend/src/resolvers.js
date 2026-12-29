@@ -37,7 +37,7 @@ export const resolvers = {
         applicantName: input.applicantName,
         applicantEmail: input.applicantEmail,
         selectedCoverages: selected,
-        totalMonthlyPremium: parseFloat(total.toFixed(2)),
+        totalMonthlyPremium: Number.parseFloat(total.toFixed(2)),
         status: "draft",
         createdAt: new Date().toISOString(),
         aiPersonalized: input.aiPersonalized ?? false,

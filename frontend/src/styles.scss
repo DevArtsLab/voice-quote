@@ -178,7 +178,6 @@ body {
 
 /* ---- AI-highlighted coverage card ---- */
 .coverage-card-ai {
-  border-color: transparent !important;
   animation: rainbow-border 3s linear infinite;
   background-image:
     linear-gradient(var(--glass-bg), var(--glass-bg)),

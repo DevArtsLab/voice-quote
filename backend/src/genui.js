@@ -9,6 +9,11 @@ const LLM_MODEL = process.env.LLM_MODEL;
 const LLM_API_KEY = process.env.LLM_API_KEY ?? "";
 const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL;
 
+function logSafeMessage(error) {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.replaceAll("\r", " ").replaceAll("\n", " ");
+}
+
 let anthropic;
 function getAnthropic() {
   if (!anthropic) anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
@@ -97,7 +102,7 @@ Step IDs to include based on LOB: always include "lob-select", "coverage-selecti
     }
     return parseJsonSpec(raw);
   } catch (err) {
-    console.error("GenUI LLM error:", err.message);
+    console.error("GenUI LLM error:", logSafeMessage(err));
     // Fallback spec if the LLM is unavailable
     return getDefaultSpec(lineOfBusiness);
   }
