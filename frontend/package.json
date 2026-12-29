@@ -1,6 +1,7 @@
 {
   "name": "frontend",
   "version": "0.0.0",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
