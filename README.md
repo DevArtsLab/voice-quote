@@ -136,7 +136,7 @@ node src/index.js
 
 **Required env vars** (in `backend/.env`):
 ```env
-ANTHROPIC_API_KEY=sk-ant-...
+ANTHROPIC_API_KEY=your-anthropic-key
 ANTHROPIC_MODEL=<anthropic-model>
 VAPI_API_KEY=your-vapi-public-key
 VAPI_ASSISTANT_ID=your-assistant-id
@@ -165,7 +165,7 @@ cd backend
 fly auth login
 fly launch --name quote-builder-backend --no-deploy
 fly secrets set \
-  ANTHROPIC_API_KEY="sk-ant-..." \
+  ANTHROPIC_API_KEY="your-anthropic-key" \
   ANTHROPIC_MODEL="<anthropic-model>" \
   VAPI_API_KEY="your-key" \
   VAPI_ASSISTANT_ID="your-assistant-id" \
