@@ -80,7 +80,7 @@ Clicking Submit fires `submitQuote`. A WebSocket subscription delivers the live 
 - **💎 Liquid Glass design system** — CSS variable–driven glass-morphism with per-LOB colour palettes, animations, and micro-interactions
 - **⚡ Real-time subscriptions** — GraphQL WebSocket subscriptions deliver live quote status updates
 - **📡 Server-Sent Events** — Vapi tool calls are broadcast from the backend to the Angular frontend via SSE
-- **🔒 Secrets never in source** — API keys live in `.env` on the backend and are served to the browser only via `/api/config` at runtime
+- **🔒 Secrets never in source** — API keys resolve from macOS Keychain via `secrets.env.tpl` and are served to the browser only via `/api/config` at runtime
 
 ---
 
@@ -150,24 +150,36 @@ cd voice-quote
 
 ### 2. Backend
 
+Secrets resolve from macOS Keychain via `secrets.env.tpl` (`keychain://devartslab-voice-quote/*` refs). Run from the repo root:
+
 ```bash
-cd backend
-cp .env.example .env   # add your keys
-pnpm install
-node src/index.js
-# GraphQL: http://localhost:4000/graphql
+pnpm --dir backend install
+vault envrun secrets.env.tpl -- pnpm --dir backend start
+# GraphQL: http://localhost:$PORT/graphql (PORT from secrets.env.tpl, default 4000)
 ```
 
-**Required env vars** (in `backend/.env`):
+Env vars declared in `secrets.env.tpl`:
 
 ```env
+# GenUI provider: LLM_* set = LLM endpoint (Cloudflare Workers AI,
+# Groq, Ollama); unset = Anthropic fallback
+LLM_BASE_URL=https://api.cloudflare.com/client/v4/accounts/<acct>/ai/v1
+LLM_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast
+LLM_API_KEY=your-llm-key
 ANTHROPIC_API_KEY=your-anthropic-key
-ANTHROPIC_MODEL=<anthropic-model>
+ANTHROPIC_MODEL=claude-sonnet-5
+
+# Vapi voice
 VAPI_API_KEY=your-vapi-public-key
+VAPI_PRIVATE_KEY=your-vapi-private-key
 VAPI_ASSISTANT_ID=your-assistant-id
-FRONTEND_URL=http://localhost:4200
+
+# Server
 PORT=4000
+FRONTEND_URL=http://localhost:4200
 ```
+
+Without `vault`: create `backend/.env` with those vars (gitignored; `dotenv` loads it on start), then run `pnpm --dir backend start` directly.
 
 ### 3. Frontend
 
@@ -195,7 +207,9 @@ fly launch --name quote-builder-backend --no-deploy
 fly secrets set \
   ANTHROPIC_API_KEY="your-anthropic-key" \
   ANTHROPIC_MODEL="<anthropic-model>" \
-  VAPI_API_KEY="your-key" \
+  LLM_API_KEY="your-llm-key" \
+  VAPI_API_KEY="your-vapi-public-key" \
+  VAPI_PRIVATE_KEY="your-vapi-private-key" \
   VAPI_ASSISTANT_ID="your-assistant-id" \
   FRONTEND_URL="https://voice-quote.netlify.app"
 fly deploy

@@ -191,6 +191,9 @@ importers:
       '@apollo/server':
         specifier: ^5.0.0
         version: 5.5.5(graphql@16.14.0)
+      '@as-integrations/express4':
+        specifier: ^2.0.0
+        version: 2.0.0(@apollo/server@5.5.5(graphql@16.14.0))(express@4.22.3)
       '@graphql-tools/schema':
         specifier: ^10.0.33
         version: 10.0.33(graphql@16.14.0)
@@ -307,6 +310,13 @@ packages:
   '@apollo/utils.withrequired@3.0.0':
     resolution: {integrity: sha512-aaxeavfJ+RHboh7c2ofO5HHtQobGX4AgUujXP4CXpREHp9fQ9jPi6K9T1jrAKe7HIipoP0OJ1gd6JamSkFIpvA==}
     engines: {node: '>=16'}
+
+  '@as-integrations/express4@2.0.0':
+    resolution: {integrity: sha512-JVInyUxAr9SRsqHcFy1yneg0sXrujXP3qffza4XAu27XCVntALLF9Lwe8WBDZUKD4ziB/knayopnc0bNtBjX7A==}
+    engines: {node: '>=22.18'}
+    peerDependencies:
+      '@apollo/server': ^6.0.0
+      express: ^4.0.0
 
   '@flydotio/dockerfile@0.7.16':
     resolution: {integrity: sha512-laP8cppFeKNFSt1Fsebmbd5kSBFHpBIVpdb/+OcH/ePFHh6If6AYg8yGxxgUEywFlL3Vl99yI37k5mDBg5gCUQ==}
@@ -1309,6 +1319,11 @@ snapshots:
       graphql: 16.14.0
 
   '@apollo/utils.withrequired@3.0.0': {}
+
+  '@as-integrations/express4@2.0.0(@apollo/server@5.5.5(graphql@16.14.0))(express@4.22.3)':
+    dependencies:
+      '@apollo/server': 5.5.5(graphql@16.14.0)
+      express: 4.22.3
 
   '@flydotio/dockerfile@0.7.16(@types/node@18.19.130)':
     dependencies:
