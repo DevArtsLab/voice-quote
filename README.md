@@ -8,14 +8,31 @@
 
 ---
 
+## Contents
+
+- [Screenshots](#screenshots)
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Architecture](#architecture)
+- [Local Development](#local-development)
+- [Deployment](#deployment)
+- [GraphQL API](#graphql-api)
+- [Vapi Voice Flow](#vapi-voice-flow)
+- [Project Structure](#project-structure)
+- [License](#license)
+
+---
+
 ## Screenshots
 
 ### Step 1 — Choose your line of business
+
 ![LOB Selection](docs/screenshots/01-lob-selection.png)
 
 ---
 
 ### Step 2 — AI-powered coverage selection
+
 Claude generates a personalised UI spec in real time: recommended coverages are badged, the theme shifts to match the product, and an AI Insight banner surfaces contextual advice.
 
 ![Coverage Selection](docs/screenshots/02-coverage-selection.png)
@@ -23,6 +40,7 @@ Claude generates a personalised UI spec in real time: recommended coverages are 
 ---
 
 ### Step 3 — Coverages selected with live total
+
 Selecting coverages updates the running monthly premium instantly. AI-picked options are highlighted.
 
 ![Coverages Selected](docs/screenshots/03-coverage-selected.png)
@@ -30,6 +48,7 @@ Selecting coverages updates the running monthly premium instantly. AI-picked opt
 ---
 
 ### Step 4 — Applicant details
+
 Clean glass-morphism form. The "Review Quote" button stays disabled until both fields pass validation.
 
 ![Applicant Info](docs/screenshots/04-applicant-info.png)
@@ -39,6 +58,7 @@ Clean glass-morphism form. The "Review Quote" button stays disabled until both f
 ---
 
 ### Step 5 — Quote summary (Draft)
+
 A `createQuote` GraphQL mutation fires on load. The card shows all selected coverages, applicant info, and total premium.
 
 ![Quote Summary](docs/screenshots/06-quote-summary.png)
@@ -46,6 +66,7 @@ A `createQuote` GraphQL mutation fires on load. The card shows all selected cove
 ---
 
 ### Step 6 — Real-time approval via GraphQL Subscription
+
 Clicking Submit fires `submitQuote`. A WebSocket subscription delivers the live status update — the card turns green with "✓ Quote Approved!" within ~1.5 seconds.
 
 ![Quote Approved](docs/screenshots/07-quote-approved.png)
@@ -59,21 +80,21 @@ Clicking Submit fires `submitQuote`. A WebSocket subscription delivers the live 
 - **💎 Liquid Glass design system** — CSS variable–driven glass-morphism with per-LOB colour palettes, animations, and micro-interactions
 - **⚡ Real-time subscriptions** — GraphQL WebSocket subscriptions deliver live quote status updates
 - **📡 Server-Sent Events** — Vapi tool calls are broadcast from the backend to the Angular frontend via SSE
-- **🔒 Secrets never in source** — API keys live in `.env` on the backend and are served to the browser only via `/api/config` at runtime
+- **🔒 Secrets never in source** — API keys resolve from macOS Keychain via `secrets.env.tpl` and are served to the browser only via `/api/config` at runtime
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology |
-|---|---|
-| **Frontend** | Angular 21 · Standalone components · Signals · TailwindCSS v4 |
-| **GraphQL client** | Apollo Angular v14 · HTTP + WebSocket split link |
-| **Backend** | Node.js · Express 4 · Apollo Server v4 |
-| **GraphQL server** | Schema-first SDL · graphql-ws subscriptions · PubSub |
-| **AI — GenUI** | Anthropic via REST; model selected by `ANTHROPIC_MODEL` |
-| **AI — Voice** | Vapi Web SDK · SSE tool-call bridge |
-| **Deployment** | Netlify (frontend) · Fly.io (backend) |
+| Layer              | Technology                                                    |
+| ------------------ | ------------------------------------------------------------- |
+| **Frontend**       | Angular 21 · Standalone components · Signals · TailwindCSS v4 |
+| **GraphQL client** | Apollo Angular v14 · HTTP + WebSocket split link              |
+| **Backend**        | Node.js · Express 4 · Apollo Server v4                        |
+| **GraphQL server** | Schema-first SDL · graphql-ws subscriptions · PubSub          |
+| **AI — GenUI**     | Anthropic via REST; model selected by `ANTHROPIC_MODEL`       |
+| **AI — Voice**     | Vapi Web SDK · SSE tool-call bridge                           |
+| **Deployment**     | Netlify (frontend) · Fly.io (backend)                         |
 
 ---
 
@@ -115,40 +136,57 @@ Clicking Submit fires `submitQuote`. A WebSocket subscription delivers the live 
 ## Local Development
 
 ### Prerequisites
+
 - Node.js 20+
-- Angular CLI 21: `npm i -g @angular/cli`
+- Angular CLI 21: `pnpm add -g @angular/cli`
 - Fly CLI (optional, for backend deploy): `brew install flyctl`
 
 ### 1. Clone
+
 ```bash
 git clone https://github.com/DevArtsLab/voice-quote.git
 cd voice-quote
 ```
 
 ### 2. Backend
+
+Secrets resolve from macOS Keychain via `secrets.env.tpl` (`keychain://devartslab-voice-quote/*` refs). Run from the repo root:
+
 ```bash
-cd backend
-cp .env.example .env   # add your keys
-npm install
-node src/index.js
-# GraphQL: http://localhost:4000/graphql
+pnpm --dir backend install
+vault envrun secrets.env.tpl -- pnpm --dir backend start
+# GraphQL: http://localhost:$PORT/graphql (PORT from secrets.env.tpl, default 4000)
 ```
 
-**Required env vars** (in `backend/.env`):
+Env vars declared in `secrets.env.tpl`:
+
 ```env
+# GenUI provider: LLM_* set = LLM endpoint (Cloudflare Workers AI,
+# Groq, Ollama); unset = Anthropic fallback
+LLM_BASE_URL=https://api.cloudflare.com/client/v4/accounts/<acct>/ai/v1
+LLM_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast
+LLM_API_KEY=your-llm-key
 ANTHROPIC_API_KEY=your-anthropic-key
-ANTHROPIC_MODEL=<anthropic-model>
+ANTHROPIC_MODEL=claude-sonnet-5
+
+# Vapi voice
 VAPI_API_KEY=your-vapi-public-key
+VAPI_PRIVATE_KEY=your-vapi-private-key
 VAPI_ASSISTANT_ID=your-assistant-id
-FRONTEND_URL=http://localhost:4200
+
+# Server
 PORT=4000
+FRONTEND_URL=http://localhost:4200
 ```
+
+Without `vault`: create `backend/.env` with those vars (gitignored; `dotenv` loads it on start), then run `pnpm --dir backend start` directly.
 
 ### 3. Frontend
+
 ```bash
 cd frontend
-npm install
-npm start
+pnpm install
+pnpm start
 # App: http://localhost:4200
 ```
 
@@ -157,9 +195,11 @@ npm start
 ## Deployment
 
 ### Frontend → Netlify
+
 Connect `DevArtsLab/voice-quote` on [netlify.com](https://netlify.com). The `netlify.toml` at repo root handles everything — base directory, build command, SPA redirects, and `API_BASE_URL` injection.
 
 ### Backend → Fly.io
+
 ```bash
 cd backend
 fly auth login
@@ -167,7 +207,9 @@ fly launch --name quote-builder-backend --no-deploy
 fly secrets set \
   ANTHROPIC_API_KEY="your-anthropic-key" \
   ANTHROPIC_MODEL="<anthropic-model>" \
-  VAPI_API_KEY="your-key" \
+  LLM_API_KEY="your-llm-key" \
+  VAPI_API_KEY="your-vapi-public-key" \
+  VAPI_PRIVATE_KEY="your-vapi-private-key" \
   VAPI_ASSISTANT_ID="your-assistant-id" \
   FRONTEND_URL="https://voice-quote.netlify.app"
 fly deploy
@@ -178,28 +220,44 @@ fly deploy
 ## GraphQL API
 
 **Queries**
+
 ```graphql
 query {
   coverageOptions(lineOfBusiness: auto) {
-    id name monthlyPremium recommended
+    id
+    name
+    monthlyPremium
+    recommended
   }
 }
 ```
 
 **Mutations**
+
 ```graphql
 mutation CreateQuote($input: QuoteInput!) {
-  createQuote(input: $input) { id status totalMonthlyPremium }
+  createQuote(input: $input) {
+    id
+    status
+    totalMonthlyPremium
+  }
 }
 mutation SubmitQuote($id: ID!) {
-  submitQuote(id: $id) { id status }
+  submitQuote(id: $id) {
+    id
+    status
+  }
 }
 ```
 
 **Subscriptions**
+
 ```graphql
 subscription OnStatusUpdate($id: ID!) {
-  quoteStatusUpdated(id: $id) { id status }
+  quoteStatusUpdated(id: $id) {
+    id
+    status
+  }
 }
 ```
 
@@ -209,16 +267,17 @@ subscription OnStatusUpdate($id: ID!) {
 
 The voice assistant guides users through the wizard by calling backend tools:
 
-| Tool | What it does |
-|---|---|
-| `fill_form_field` | Sets a form field value (LOB, name, email) |
-| `highlight_coverage` | Visually highlights a coverage card |
-| `advance_step` | Navigates the wizard to the next step |
-| `submit_quote` | Triggers the GraphQL quote submission |
+| Tool                 | What it does                               |
+| -------------------- | ------------------------------------------ |
+| `fill_form_field`    | Sets a form field value (LOB, name, email) |
+| `highlight_coverage` | Visually highlights a coverage card        |
+| `advance_step`       | Navigates the wizard to the next step      |
+| `submit_quote`       | Triggers the GraphQL quote submission      |
 
 Tool calls flow: **Vapi → POST `/api/vapi-webhook` → SSE → Angular `VapiService`**
 
 Get the full tool definitions:
+
 ```bash
 curl https://quote-builder-backend.fly.dev/api/vapi-tools
 ```

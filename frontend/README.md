@@ -2,6 +2,15 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.13.
 
+## Contents
+
+- [Development server](#development-server)
+- [Code scaffolding](#code-scaffolding)
+- [Building](#building)
+- [Running unit tests](#running-unit-tests)
+- [Running end-to-end tests](#running-end-to-end-tests)
+- [Additional Resources](#additional-resources)
+
 ## Development server
 
 To start a local development server, run:
