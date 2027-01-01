@@ -22,7 +22,7 @@ RUN apt-get update -qq && \
 
 # Install node modules
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
-RUN corepack enable && pnpm install --frozen-lockfile --prod
+RUN corepack enable && pnpm install --frozen-lockfile --prod --ignore-scripts
 
 # Copy application code
 COPY . .
@@ -32,8 +32,9 @@ COPY . .
 FROM base
 
 # Copy built application
-COPY --from=build /app /app
+COPY --from=build --chown=node:node /app /app
+USER node
 
 # Start the server by default, this can be overwritten at runtime
 EXPOSE 8080
-CMD [ "npm", "run", "start" ]
+CMD [ "node", "src/index.js" ]

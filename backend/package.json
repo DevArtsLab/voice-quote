@@ -10,6 +10,7 @@
     "dev": "node --watch src/index.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.24.3",
     "@apollo/server": "6.0.0",
     "@as-integrations/express4": "2.0.0",
     "@graphql-tools/schema": "11.0.10",
@@ -24,5 +25,5 @@
   "devDependencies": {
     "@flydotio/dockerfile": "^0.7.10"
   },
-  "packageManager": "pnpm@12.18.0"
+  "packageManager": "pnpm@12.31.0"
 }

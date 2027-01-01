@@ -14,6 +14,8 @@ frontend/.angular/
 *.log
 npm-debug.log*
 
-# Local AI cost ledger
+# Runtime databases
 *.sqlite
-*.sqlite-*
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm

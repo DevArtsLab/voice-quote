@@ -1,0 +1,18 @@
+# stub-schema: 3
+name: conflict-watch
+
+on:
+  push:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+jobs:
+  watch:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    uses: DevArtsLab/tool-pr-automation/.github/workflows/conflict-watch.yml@v1

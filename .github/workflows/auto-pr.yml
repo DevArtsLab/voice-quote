@@ -1,0 +1,20 @@
+# stub-schema: 2
+name: auto-pr
+
+on:
+  push:
+    branches-ignore:
+      - "renovate/**"
+      - "dependabot/**"
+      - "factory/**"
+      - "fleet-sync/**"
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  open-pr:
+    uses: DevArtsLab/tool-pr-automation/.github/workflows/auto-pr.yml@v1
+    secrets:
+      LAB_AUTOMATION_PRIVATE_KEY: ${{ secrets.LAB_AUTOMATION_PRIVATE_KEY }}

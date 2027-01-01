@@ -1,3 +1,4 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { createMeter } from "../vendor/ai-costs/index.js";
 import { DevinBridge, devinAvailable } from "./devin-bridge.js";
 
@@ -24,6 +25,18 @@ const OLLAMA_BASE = (
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL ?? "";
 const GENUI_DEVIN = process.env.GENUI_DEVIN !== "0";
 const DEVIN_TIMEOUT_MS = Number(process.env.GENUI_DEVIN_TIMEOUT_MS ?? 180000);
+const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL;
+
+function logSafeMessage(error) {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.replaceAll("\r", " ").replaceAll("\n", " ");
+}
+
+let anthropic;
+function getAnthropic() {
+  if (!anthropic) anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+  return anthropic;
+}
 
 const meter = createMeter({
   dbPath: process.env.AI_COSTS_DB ?? "ai-costs.sqlite",
@@ -244,6 +257,30 @@ Step IDs to include based on LOB: always include "lob-select", "coverage-selecti
         return raw;
       },
     },
+    {
+      name: "anthropic",
+      enabled: Boolean(nonEmpty(process.env.ANTHROPIC_API_KEY) && ANTHROPIC_MODEL),
+      run: async () => {
+        const params = { model: ANTHROPIC_MODEL, max_tokens: 1024, messages };
+        const { result } = await meter.call({
+          feature: "genui-spec",
+          customer,
+          provider: "anthropic",
+          model: ANTHROPIC_MODEL,
+          requestBody: params,
+          execute: () => getAnthropic().messages.create(params),
+          usageFn: (r) => ({
+            inputTokens: r.usage?.input_tokens ?? 0,
+            outputTokens: r.usage?.output_tokens ?? 0,
+            cacheWriteTokens: r.usage?.cache_creation_input_tokens ?? 0,
+            cacheReadTokens: r.usage?.cache_read_input_tokens ?? 0,
+          }),
+        });
+        const raw = result.content?.[0]?.text;
+        if (!raw) throw new Error("LLM returned empty content");
+        return raw.trim();
+      },
+    },
   ];
 
   for (const p of providers) {
@@ -251,7 +288,7 @@ Step IDs to include based on LOB: always include "lob-select", "coverage-selecti
     try {
       return parseJsonSpec(await p.run());
     } catch (err) {
-      console.error(`GenUI ${p.name} error:`, err.message);
+      console.error(`GenUI ${p.name} error:`, logSafeMessage(err));
     }
   }
   // Static spec when every provider fails or the feature budget is spent.

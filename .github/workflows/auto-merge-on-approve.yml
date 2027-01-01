@@ -1,0 +1,22 @@
+# stub-schema: 2
+name: auto-merge-on-approve
+
+on:
+  pull_request_review:
+    types: [submitted]
+  check_run:
+    types: [completed]
+  workflow_run:
+    types: [completed]
+    workflows: [ci]
+
+permissions: {}
+
+jobs:
+  auto-merge:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: DevArtsLab/tool-pr-automation/.github/workflows/auto-merge-on-approve.yml@v1
+    secrets:
+      LAB_AUTOMATION_PRIVATE_KEY: ${{ secrets.LAB_AUTOMATION_PRIVATE_KEY }}
