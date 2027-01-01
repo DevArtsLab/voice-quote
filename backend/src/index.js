@@ -8,9 +8,10 @@ import path from "path";
 import { ApolloServer } from "@apollo/server";
 import { expressMiddleware } from "@as-integrations/express4";
 import { ApolloServerPluginDrainHttpServer } from "@apollo/server/plugin/drainHttpServer";
+// Apollo Server v6 uses the separate Express integration package.
 import { makeExecutableSchema } from "@graphql-tools/schema";
 import { WebSocketServer } from "ws";
-import { useServer } from "graphql-ws/lib/use/ws";
+import { useServer } from "graphql-ws/use/ws";
 import { resolvers } from "./resolvers.js";
 import { generateUISpec } from "./genui.js";
 import { handleVapiToolCall, sseClients, vapiToolDefinitions } from "./vapi-tools.js";
@@ -58,7 +59,7 @@ app.use("/graphql", expressMiddleware(apolloServer));
 
 // --- Public config endpoint: exposes only what the frontend needs ---
 // The VAPI_API_KEY here is the public/web key (safe to expose to browsers).
-// The ANTHROPIC_API_KEY never leaves the backend.
+// LLM keys never leave the backend.
 app.get("/api/config", (_req, res) => {
   res.json({
     vapiPublicKey: process.env.VAPI_API_KEY ?? "",
@@ -115,7 +116,7 @@ Keep responses short and conversational. Do not read out long lists — referenc
   });
 });
 
-// --- REST endpoint: Generate UI spec via Claude ---
+// --- REST endpoint: Generate UI spec ---
 // POST /api/generate-ui  body: { lineOfBusiness, priorClaims, commuteDistance, vehicleAge }
 app.post("/api/generate-ui", async (req, res) => {
   try {

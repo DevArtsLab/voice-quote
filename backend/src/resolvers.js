@@ -26,9 +26,7 @@ export const resolvers = {
     // createQuote — called by the form submit button OR by Vapi's submit_quote tool call.
     // This is a GraphQL Mutation: it changes server state and returns the new object.
     createQuote: (_, { input }) => {
-      const selected = coverageOptions.filter((c) =>
-        input.coverageIds.includes(c.id)
-      );
+      const selected = coverageOptions.filter((c) => input.coverageIds.includes(c.id));
       const total = selected.reduce((sum, c) => sum + c.monthlyPremium, 0);
 
       const quote = {
@@ -72,8 +70,7 @@ export const resolvers = {
     // Clients subscribe to real-time status updates for a specific quote.
     // REST equivalent would require polling GET /api/quotes/:id every N seconds.
     quoteStatusUpdated: {
-      subscribe: (_, { id }) =>
-        pubsub.asyncIterator([QUOTE_STATUS_UPDATED]),
+      subscribe: (_, { id }) => pubsub.asyncIterableIterator([QUOTE_STATUS_UPDATED]),
       resolve: (payload, { id }) => {
         // Only emit to subscribers watching this specific quote
         if (payload.quoteStatusUpdated.id === id) {
