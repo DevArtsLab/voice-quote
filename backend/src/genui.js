@@ -236,7 +236,11 @@ Step IDs to include based on LOB: always include "lob-select", "coverage-selecti
     },
     {
       name: LLM_PROVIDER,
-      enabled: Boolean(OPENROUTER_KEY),
+      enabled: Boolean(
+        OPENROUTER_KEY ||
+          nonEmpty(process.env.LLM_BASE_URL) ||
+          nonEmpty(process.env.OPENROUTER_BASE_URL),
+      ),
       run: async () => {
         const model = await openrouterModel();
         if (!model) throw new Error("no OpenRouter model found");
@@ -249,7 +253,9 @@ Step IDs to include based on LOB: always include "lob-select", "coverage-selecti
           requestBody: params,
           execute: () =>
             postJson(`${OPENROUTER_BASE}/chat/completions`, params, {
-              Authorization: `Bearer ${OPENROUTER_KEY}`,
+              ...(OPENROUTER_KEY
+                ? { Authorization: `Bearer ${OPENROUTER_KEY}` }
+                : {}),
             }),
         });
         const raw = result.choices?.[0]?.message?.content;
@@ -261,7 +267,12 @@ Step IDs to include based on LOB: always include "lob-select", "coverage-selecti
       name: "anthropic",
       enabled: Boolean(nonEmpty(process.env.ANTHROPIC_API_KEY) && ANTHROPIC_MODEL),
       run: async () => {
-        const params = { model: ANTHROPIC_MODEL, max_tokens: 1024, messages };
+        const params = {
+          model: ANTHROPIC_MODEL,
+          max_tokens: 1024,
+          system: instructions,
+          messages: [{ role: "user", content: profile }],
+        };
         const { result } = await meter.call({
           feature: "genui-spec",
           customer,
